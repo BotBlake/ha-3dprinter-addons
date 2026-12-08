@@ -2,6 +2,8 @@ ARG BUILD_FROM="ghcr.io/home-assistant/base-debian:trixie"
 FROM ${BUILD_FROM}
 ARG OCTOPRINT_VERSION="2.0.3"
 
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
+
 LABEL org.opencontainers.image.title="Home Assistant Add-on: 3DPrinter-OctoPrint" \
       org.opencontainers.image.description="3DPrinter-OctoPrint addon for Home-Assistant." \
       org.opencontainers.image.source="https://github.com/botblake/ha-3dprinter-addons"
@@ -16,10 +18,7 @@ ENV OCTOPRINT_VERSION=${OCTOPRINT_VERSION}
 RUN apt update \
     && apt install -y \
         --no-install-recommends \
-        python3-venv \
         python3-dev \
-        python3-pip \
-        python3-wheel \
         build-essential \
         caddy \
         libffi-dev \

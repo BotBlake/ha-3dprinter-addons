@@ -1,6 +1,7 @@
 ## 2026.12.0
   * Move images and repository links to botblake.
   * Update the Debian base and default OctoPrint version to 2.0.3.
+  * Use uv to create the Python environment and install OctoPrint.
   * Drop 32-bit architectures; back up data and check plugin compatibility before migrating.
   * Install Caddy from Debian, following [DjFabFab's fork](https://github.com/DjFabFab/ha-3dprinter-addons/commit/3015735db534ea9ab2d9156c8989d7643c7e9eec).
 

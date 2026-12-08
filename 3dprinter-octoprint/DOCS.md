@@ -6,6 +6,8 @@ New installations use OctoPrint 2.0.3. Existing installations retain their
 OctoPrint version and plugins in `/data/python/octoprint`; updating the add-on
 does not update OctoPrint automatically. OctoPrint 2 removes deprecated APIs,
 so check plugin compatibility and back up your installation before upgrading.
+New Python environments are created with uv and include pip for OctoPrint's
+plugin manager.
 
 If an existing Python environment cannot start after the Debian upgrade, back
 up the add-on data, including `/data/config/octoprint` and

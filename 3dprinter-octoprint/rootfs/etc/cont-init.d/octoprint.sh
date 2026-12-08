@@ -11,8 +11,8 @@ if [ ! -e /data/python/octoprint/bin/octoprint ]; then
         echo "Existing OctoPrint Python environment is incomplete. Back up your data and rebuild it; see the add-on documentation." >&2
         exit 1
     fi
-    python3 -m venv /data/python/octoprint
-    /data/python/octoprint/bin/pip install "octoprint==${OCTOPRINT_VERSION}"
+    uv venv --seed --python /usr/bin/python3 /data/python/octoprint
+    uv pip install --python /data/python/octoprint/bin/python "octoprint==${OCTOPRINT_VERSION}"
 fi
 
 if ! /data/python/octoprint/bin/octoprint $BASEDIR --version; then
