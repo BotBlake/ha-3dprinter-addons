@@ -1,7 +1,8 @@
 :{{ .ingress_port }} {
 	bind {{ .addon_ip }}
 
-	@supervisor remote_ip {{ .supervisor_ip }}
+	# Home Assistant forwards ingress traffic from the Supervisor at this address.
+	@supervisor remote_ip 172.30.32.2
 	handle @supervisor {
 		{{ if .camera_url }}
 		handle_path /camera* {
@@ -12,7 +13,7 @@
 		{{ end }}
 		handle {
 			reverse_proxy 127.0.0.1:80 {
-				trusted_proxies {{ .supervisor_ip }}
+				trusted_proxies 172.30.32.2
 				header_up X-Script-Name {http.request.header.X-Ingress-Path}
 				header_up X-Scheme {http.request.header.X-Forwarded-Proto}
 			}

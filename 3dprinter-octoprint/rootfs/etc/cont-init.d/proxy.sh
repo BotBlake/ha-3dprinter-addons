@@ -7,10 +7,9 @@ set -e -o pipefail
 
 addon_ip=$(bashio::app.ip_address)
 ingress_port=$(bashio::app.ingress_port)
-supervisor_ip=$(bashio::supervisor.ip_address)
 camera_url=$(bashio::config 'camera_url')
-if [[ -z "$addon_ip" || -z "$ingress_port" || -z "$supervisor_ip" ]]; then
-    bashio::log.error "Cannot configure ingress: missing add-on or Supervisor network information"
+if [[ -z "$addon_ip" || -z "$ingress_port" ]]; then
+    bashio::log.error "Cannot configure ingress: missing add-on network information"
     exit 1
 fi
 
@@ -26,7 +25,6 @@ bashio::var.json \
 bashio::var.json \
     addon_ip "$addon_ip" \
     ingress_port "^$ingress_port" \
-    supervisor_ip "$supervisor_ip" \
     camera_url "$camera_url" \
     | tempio \
         -template /usr/share/tempio/caddy/Caddyfile.ingress.gtpl \
