@@ -1,119 +1,132 @@
----
-# yamllint disable rule:line-length rule:truthy
-name: Build add-on(s)
-
-env:
-  BUILD_ARGS: "--test"
-  MONITORED_FILES: "apparmor.txt build.yaml config.yaml Dockerfile rootfs"
+name: Build add-ons
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      addon:
+        description: Add-on to build and publish
+        type: choice
+        options:
+          - all
+          - 3dprinter-octoprint
+          - 3dprinter-remote
+          - camera-mjpg-streamer
+        default: all
+
+permissions:
+  contents: read
 
 jobs:
   init:
     runs-on: ubuntu-latest
-    name: Initialize builds
     outputs:
-      changed_addons: ${{ steps.changed_addons.outputs.addons }}
-      changed: ${{ steps.changed_addons.outputs.changed }}
+      addons: ${{ steps.select.outputs.addons }}
+      changed: ${{ steps.select.outputs.changed }}
     steps:
-      - name: Check out the repository
-        uses: actions/checkout@v6
-
+      - uses: actions/checkout@v7.0.1
       - name: Get changed files
+        if: github.event_name != 'workflow_dispatch'
         id: changed_files
-        # uses: jitterbit/get-changed-files@v1
-        uses: masesgroup/retrieve-changed-files@v3
-        with:
-          format: 'space-delimited'
-
-      - name: Find add-on directories
+        uses: masesgroup/retrieve-changed-files@v4.0.0
+      - name: Find add-ons
         id: addons
-        uses: home-assistant/actions/helpers/find-addons@master
-
-      - name: Get changed add-ons
-        id: changed_addons
+        uses: home-assistant/actions/helpers/find-addons@2026.11.0
+      - name: Select add-ons
+        id: select
+        env:
+          ADDONS: ${{ steps.addons.outputs.addons }}
+          CHANGED_FILES: ${{ steps.changed_files.outputs.all }}
+          EVENT_NAME: ${{ github.event_name }}
+          SELECTED_ADDON: ${{ inputs.addon }}
         run: |
-          declare -a changed_addons
-          for addon in ${{ steps.addons.outputs.addons }}; do
-            if [[ "${{ steps.changed_files.outputs.all }}" =~ $addon ]]; then
-              for file in ${{ env.MONITORED_FILES }}; do
-                  if [[ "${{ steps.changed_files.outputs.all }}" =~ $addon/$file ]]; then
-                    if [[ ! "${changed_addons[@]}" =~ $addon ]]; then
-                      changed_addons+=("\"${addon}\",");
-                    fi
-                  fi
-              done
+          selected=()
+          for addon in $ADDONS; do
+            if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+              if [[ "$SELECTED_ADDON" == "all" || "$SELECTED_ADDON" == "$addon" ]]; then
+                selected+=("$addon")
+              fi
+              continue
             fi
+            for file in $CHANGED_FILES; do
+              if [[ "$file" == ".github/workflows/build.yml" ||
+                    "$file" == "$addon/config.yaml" ||
+                    "$file" == "$addon/Dockerfile" ||
+                    "$file" == "$addon/rootfs/"* ]]; then
+                selected+=("$addon")
+                break
+              fi
+            done
           done
-
-          changed=$(echo ${changed_addons[@]} | rev | cut -c 2- | rev)
-
-          if [[ -n ${changed} ]]; then
-            echo "Changed add-ons: $changed";
-            echo "changed=true" >> "$GITHUB_OUTPUT";
-            echo "addons=[$changed]" >> "$GITHUB_OUTPUT";
+          if (( ${#selected[@]} )); then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "addons=$(jq -nc '$ARGS.positional' --args "${selected[@]}")" >> "$GITHUB_OUTPUT"
           else
-            echo "No add-on had any monitored files changed (${{ env.MONITORED_FILES }})";
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
   build:
     needs: init
-    runs-on: ubuntu-latest
     if: needs.init.outputs.changed == 'true'
-    name: Build ${{ matrix.arch }} ${{ matrix.addon }} add-on
+    name: Build ${{ matrix.addon }} (${{ matrix.platform.arch }})
+    runs-on: ${{ matrix.platform.runner }}
+    permissions:
+      contents: read
+      packages: write
     strategy:
+      fail-fast: false
       matrix:
-        addon: ${{ fromJson(needs.init.outputs.changed_addons) }}
-        arch: ["aarch64", "amd64", "armhf", "armv7", "i386"]
-
+        addon: ${{ fromJSON(needs.init.outputs.addons) }}
+        platform:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-
-      - name: Get information
+      - uses: actions/checkout@v7.0.1
+      - name: Get add-on information
         id: info
-        uses: home-assistant/actions/helpers/info@master
+        uses: home-assistant/actions/helpers/info@2026.11.0
         with:
-          path: "./${{ matrix.addon }}"
-
-      - name: Check if add-on should be built
-        id: check
+          path: ./${{ matrix.addon }}
+      - name: Normalize add-on information
+        id: metadata
+        env:
+          IMAGE: ${{ steps.info.outputs.image }}
+          VERSION: ${{ steps.info.outputs.version }}
+          NAME: ${{ steps.info.outputs.name }}
+          DESCRIPTION: ${{ steps.info.outputs.description }}
+          URL: ${{ steps.info.outputs.url }}
+          ARCH: ${{ matrix.platform.arch }}
         run: |
-          if [[ "${{ steps.info.outputs.architectures }}" =~ ${{ matrix.arch }} ]]; then
-             echo "build_arch=true" >> "$GITHUB_OUTPUT";
-           else
-             echo "${{ matrix.arch }} is not a valid arch for ${{ matrix.addon }}, skipping build";
-          fi
-
-      - name: Set build arguments
-        if: steps.check.outputs.build_arch == 'true'
-        run: |
-          if [[ -z "${{ github.head_ref }}" ]] && [[ "${{ github.event_name }}" == "push" ]]; then
-              echo "BUILD_ARGS=--docker-hub-check" >> $GITHUB_ENV;
-          fi
-
-      - name: Login to GitHub Container Registry
-        if: env.BUILD_ARGS != '--test'
-        uses: docker/login-action@v3.6.0
+          image=$(jq -er 'strings | select(length > 0)' <<< "$IMAGE")
+          version=$(jq -er 'strings | select(length > 0)' <<< "$VERSION")
+          name=$(jq -er 'strings | select(length > 0)' <<< "$NAME")
+          description=$(jq -er 'strings | select(length > 0)' <<< "$DESCRIPTION")
+          url=$(jq -er 'strings | select(length > 0)' <<< "$URL")
+          echo "image=${image//\{arch\}/$ARCH}" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "description=$description" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Build and publish
+        if: contains(fromJSON(steps.info.outputs.architectures), matrix.platform.arch)
+        uses: home-assistant/builder/actions/build-image@2026.09.0
         with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build ${{ matrix.addon }} add-on
-        if: steps.check.outputs.build_arch == 'true'
-        uses: home-assistant/builder@2025.11.0
-        with:
-          args: |
-            ${{ env.BUILD_ARGS }} \
-            --${{ matrix.arch }} \
-            --target /data/${{ matrix.addon }} \
-            --image "${{ steps.check.outputs.image }}" \
-            --docker-hub "ghcr.io/${{ github.repository_owner }}" \
-            --addon
+          arch: ${{ matrix.platform.arch }}
+          context: ./${{ matrix.addon }}
+          image: ${{ steps.metadata.outputs.image }}
+          image-tags: ${{ steps.metadata.outputs.version }}
+          version: ${{ steps.metadata.outputs.version }}
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          push: ${{ github.event_name != 'pull_request' }}
+          cosign: "false"
+          cache-gha-scope: ${{ matrix.addon }}
+          labels: |
+            io.hass.type=addon
+            io.hass.name=${{ steps.metadata.outputs.name }}
+            io.hass.description=${{ steps.metadata.outputs.description }}
+            io.hass.url=${{ steps.metadata.outputs.url }}

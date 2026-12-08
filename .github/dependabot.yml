@@ -9,3 +9,10 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
+  - package-ecosystem: "docker"
+    directories:
+      - "/3dprinter-octoprint"
+      - "/3dprinter-remote"
+      - "/camera-mjpg-streamer"
+    schedule:
+      interval: "weekly"

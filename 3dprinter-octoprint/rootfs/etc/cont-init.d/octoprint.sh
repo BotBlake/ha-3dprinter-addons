@@ -3,20 +3,22 @@
 # Prepare OctoPrint
 # s6-overlay docs: https://github.com/just-containers/s6-overlay
 # ==============================================================================
+set -e
 export BASEDIR="--basedir /data/config/octoprint"
 
-{ # Check if OctoPrint is installed.
-    octoprint $BASEDIR --version
-} || { # Otherwise install it.
-    { # Check if Python is available (at `/data/python/octoprint`, set by PATH in Dockerfile)
-        python --version
-    } || { # Otherwise create Python virtual environment.
-        python3 -m venv /data/python/octoprint
-        # Install wheel to speed up future installs.
-        pip install wheel
-    }
-    pip install octoprint==$OCTOPRINT_VERSION
-}
+if [ ! -e /data/python/octoprint/bin/octoprint ]; then
+    if [ -e /data/python/octoprint ]; then
+        echo "Existing OctoPrint Python environment is incomplete. Back up your data and rebuild it; see the add-on documentation." >&2
+        exit 1
+    fi
+    python3 -m venv /data/python/octoprint
+    /data/python/octoprint/bin/pip install "octoprint==${OCTOPRINT_VERSION}"
+fi
+
+if ! /data/python/octoprint/bin/octoprint $BASEDIR --version; then
+    echo "OctoPrint cannot start. Back up your data and rebuild its Python environment; see the add-on documentation." >&2
+    exit 1
+fi
 
 # Create initial OctoPrint config, if missing.
 if [ ! -f /data/config/octoprint/config.yaml ]; then

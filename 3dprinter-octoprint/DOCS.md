@@ -2,6 +2,18 @@
 
 Set a network port in add-on settings to be able to access the WebUI.
 
+New installations use OctoPrint 2.0.3. Existing installations retain their
+OctoPrint version and plugins in `/data/python/octoprint`; updating the add-on
+does not update OctoPrint automatically. OctoPrint 2 removes deprecated APIs,
+so check plugin compatibility and back up your installation before upgrading.
+
+If an existing Python environment cannot start after the Debian upgrade, back
+up the add-on data, including `/data/config/octoprint` and
+`/data/python/octoprint`. Move the old `/data/python/octoprint` directory aside
+and restart the add-on to create a new environment. Reinstall compatible
+plugins and check their settings before resuming use; do not delete the backup
+until the migration has been verified.
+
 # Add-on configuration
 
 ## Trusted proxies
@@ -25,10 +37,10 @@ Go to OctoPrint WebUI, you should see a request for authentication.
 
 This add-on does not include a camera server, that has to be installed and setup separately.
 
-You could, for instance, use the add-on [camera-mjpg-streamer](https://github.com/fredrikbaberg/ha-3dprinter-addons/tree/main/camera-mjpg-streamer) available in the same repository. This will work for snapshots, but not necessarily for video as the video stream has to be available by the browser/app directly, **not just the host running OctoPrint**.
+You could, for instance, use the add-on [camera-mjpg-streamer](https://github.com/botblake/ha-3dprinter-addons/tree/main/camera-mjpg-streamer) available in the same repository. This will work for snapshots, but not necessarily for video as the video stream has to be available by the browser/app directly, **not just the host running OctoPrint**.
 
 Instead of exposing the video stream directly, you could try to use the `Camera URL` option. **Note that this is mostly untested.** In theory you should be able to:
-* Install the [camera-mjpg-streamer](https://github.com/fredrikbaberg/ha-3dprinter-addons/tree/main/camera-mjpg-streamer) add-on. Start it and make sure you can see the image from the camera in that add-on.
+* Install the [camera-mjpg-streamer](https://github.com/botblake/ha-3dprinter-addons/tree/main/camera-mjpg-streamer) add-on. Start it and make sure you can see the image from the camera in that add-on.
 * In options for this add-on, set `Camera URL` to hostname of the add-on where the camera is running, e.g. `http://cce6f2d5-camera-mjpg-streamer`.
 * In OctoPrint, set:
     * `Stream URL` to `http://<octoprint URL>/camera/?action=stream`

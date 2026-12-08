@@ -7,12 +7,14 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     name: Cleanup packages
+    permissions:
+      packages: write
     steps:
       - name: Delete RC version of packages
-        uses: smartsquaregmbh/delete-old-packages@v0.8.1
+        uses: smartsquaregmbh/delete-old-packages@v1.0.0
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          user: fredrikbaberg
+          user: ${{ github.repository_owner }}
           type: container
           version-pattern: "^\\d+\\.\\d+\\.\\d+-RC\\d+$" # The regex needs to be escaped!
           keep: 2
@@ -21,6 +23,8 @@ jobs:
             ha-addon-3dprinter-octoprint-amd64
             ha-addon-3dprinter-octoprint-armhf
             ha-addon-3dprinter-octoprint-armv7
+            ha-addon-3dprinter-remote-aarch64
+            ha-addon-3dprinter-remote-amd64
             ha-addon-camera-mjpg-streamer-aarch64
             ha-addon-camera-mjpg-streamer-amd64
             ha-addon-camera-mjpg-streamer-armhf
