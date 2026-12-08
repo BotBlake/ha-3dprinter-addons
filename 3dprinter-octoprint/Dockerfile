@@ -13,6 +13,7 @@ ENV PYTHONPATH=/data/python/octoprint
 ENV PYTHONUSERBASE=/data/python/octoprint
 ENV PATH=/data/python/octoprint/bin:${PATH}
 ENV OCTOPRINT_VERSION=${OCTOPRINT_VERSION}
+ENV UV_LINK_MODE=copy
 
 # Install dependencies
 RUN apt update \

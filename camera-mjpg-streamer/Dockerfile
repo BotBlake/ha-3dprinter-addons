@@ -12,6 +12,7 @@ RUN echo "Install base requirements." \
     && mkdir /tmp/mjpg-streamer \
     && tar xzf /tmp/mjpg-streamer.tar.gz -C /tmp/mjpg-streamer --strip-components=1 \
     && cd /tmp/mjpg-streamer/mjpg-streamer-experimental/ \
+    && cmake -S . -B _build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     && make --silent \
     && make install --silent \
     && mv www/ /www_mjpg \

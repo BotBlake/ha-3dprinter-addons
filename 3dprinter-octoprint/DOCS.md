@@ -1,6 +1,8 @@
 # Startup
 
-Set a network port in add-on settings to be able to access the WebUI.
+Use **Open Web UI** to access OctoPrint through Home Assistant ingress.
+OctoPrint still requires its own login. For optional direct access, set a
+network port in the add-on settings and visit `http://<host>:<port>`.
 
 New installations use OctoPrint 2.0.3. Existing installations retain their
 OctoPrint version and plugins in `/data/python/octoprint`; updating the add-on

@@ -1,3 +1,7 @@
+## 2026.12.1
+  * Enable Home Assistant ingress while keeping optional direct-port access.
+  * Avoid uv hardlink warnings on separate filesystems.
+
 ## 2026.12.0
   * Move images and repository links to botblake.
   * Update the Debian base and default OctoPrint version to 2.0.3.

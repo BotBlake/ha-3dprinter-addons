@@ -2,7 +2,6 @@
 	# debug
 	log {
 		format console
-		output file /var/log/caddy/caddy.log
 	}
 	auto_https disable_redirects
 }

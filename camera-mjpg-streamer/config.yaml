@@ -1,5 +1,5 @@
 name: "Camera-mjpg-streamer"
-version: "2026.12.0"
+version: "2026.12.1"
 slug: "camera-mjpg-streamer"
 description: "Camera streaming addon for Home Assistant, based on mjpg-streamer."
 url: "https://github.com/botblake/ha-3dprinter-addons/tree/main/camera-mjpg-streamer"
